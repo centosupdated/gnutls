@@ -3,7 +3,7 @@
 Summary: A TLS protocol implementation
 Name: gnutls
 Version: 3.1.18
-Release: 8%{?dist}
+Release: 9%{?dist}
 # The libraries are LGPLv2.1+, utilities are GPLv3+, however
 # the bundled gnulib is LGPLv3+
 License: GPLv3+ and LGPLv2+ and LGPLv3+
@@ -38,6 +38,8 @@ Patch8: gnutls-3.1.11-nosrp.patch
 Patch9: gnutls-3.1.10-tests-rndport.patch
 Patch10: gnutls-3.1.18-suiteb.patch
 Patch11: gnutls-3.1.18-cve-2014-0092.patch
+Patch12: gnutls-3.1.18-server-hello-fix.patch
+Patch13: gnutls-3.1.18-fix-crash-on-certain-names.patch
 
 # Wildcard bundling exception https://fedorahosted.org/fpc/ticket/174
 Provides: bundled(gnulib) = 20130424
@@ -147,6 +149,8 @@ This package contains Guile bindings for the library.
 %patch9 -p1 -b .rndport
 %patch10 -p1 -b .suiteb
 %patch11 -p1 -b .cve-2014-0092
+%patch12 -p1 -b .server-hello-fix
+%patch13 -p1 -b .fix-crash-on-certain-names
 
 %{SOURCE2} -e
 
@@ -281,6 +285,10 @@ fi
 %endif
 
 %changelog
+* Wed May 28 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> - 3.1.18-9
+- fix session ID length check (#1102027)
+- fixes null pointer dereference (#1101727)
+
 * Tue Feb 25 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> - 3.1.18-8
 - fixes CVE-2014-0092 (#1071815)
 
