@@ -2,19 +2,24 @@
 %bcond_with guile
 Summary: A TLS protocol implementation
 Name: gnutls
-Version: 3.1.18
-Release: 10%{?dist}
-# The libraries are LGPLv2.1+, utilities are GPLv3+, however
-# the bundled gnulib is LGPLv3+
-License: GPLv3+ and LGPLv2+ and LGPLv3+
+Version: 3.3.8
+Release: 12%{?dist}
+# The libraries are LGPLv2.1+, utilities are GPLv3+
+License: GPLv3+ and LGPLv2+
 Group: System Environment/Libraries
-BuildRequires: p11-kit-devel >= 0.11, gettext
-BuildRequires: zlib-devel, readline-devel, libtasn1-devel >= 3.1
+BuildRequires: p11-kit-devel >= 0.20.7, gettext
+BuildRequires: zlib-devel, readline-devel, libtasn1-devel >= 3.8
 BuildRequires: libtool, automake, autoconf, texinfo
-BuildRequires: nettle-devel >= 2.5
+BuildRequires: autogen-libopts-devel >= 5.18 autogen gettext-devel
+BuildRequires: nettle-devel >= 2.7.1
+BuildRequires: trousers-devel >= 0.3.11.2
 BuildRequires: libidn-devel
-BuildRequires: autogen-libopts-devel >= 5.18 autogen
-#BuildRequires: trousers-devel >= 0.3.11.2
+BuildRequires: gperf
+BuildRequires: fipscheck
+Requires: p11-kit-trust
+# The automatic dependency on libtasn1 and p11-kit is insufficient,
+Requires: libtasn1 >= 3.8
+Requires: p11-kit >= 0.20.7
 %if %{with dane}
 BuildRequires: unbound-devel unbound-libs
 %endif
@@ -28,19 +33,30 @@ URL: http://www.gnutls.org/
 Source0: %{name}-%{version}-hobbled.tar.xz
 Source1: libgnutls-config
 Source2: hobble-gnutls
-Source3: ecc.c
-Patch1: gnutls-3.1.17-rpath.patch
-Patch2: gnutls-3.1.18-v1-fix.patch
-# Use only FIPS approved ciphers in the FIPS mode
-Patch7: gnutls-2.12.21-fips-algorithms.patch
-Patch8: gnutls-3.1.11-nosrp.patch
-# Use random port in some tests to avoid conflicts during simultaneous builds on the same machine
-Patch9: gnutls-3.1.10-tests-rndport.patch
-Patch10: gnutls-3.1.18-suiteb.patch
-Patch11: gnutls-3.1.18-cve-2014-0092.patch
-Patch12: gnutls-3.1.18-server-hello-fix.patch
-Patch13: gnutls-3.1.18-fix-crash-on-certain-names.patch
-Patch14: gnutls-3.1.18-cve-2014-8564.patch
+Patch1: gnutls-3.2.7-rpath.patch
+Patch2: gnutls-3.1.11-nosrp.patch
+Patch3: gnutls-3.3.8-no-libtasn1-check.patch
+Patch4: gnutls-3.3.8-fips-key.patch
+Patch5: gnutls-3.3.8-mem-issue.patch
+Patch6: gnutls-3.3.8-testdsa-rndport.patch
+Patch7: gnutls-3.3.8-padlock-disable.patch
+Patch8: gnutls-3.3.8-dh-fips-tests.patch
+Patch9: gnutls-3.3.8-drbg-fips-symbol.patch
+Patch10: gnutls-3.3.8-lcm-fips.patch
+Patch11: gnutls-3.3.8-sha224-fix.patch
+Patch12: gnutls-3.3.8-fips140-rsa.patch
+Patch13: gnutls-3.3.8-fips140-dsa1024.patch
+Patch14: gnutls-3.3.8-handshake-reset.patch
+Patch15: gnutls-3.3.8-handshake-reset2.patch
+Patch16: gnutls-3.3.8-keygen-fix.patch
+Patch17: gnutls-3.3.8-dh-fips-tests2.patch
+Patch18: gnutls-3.3.8-cve-2014-8564.patch
+Patch19: gnutls-3.3.8-zombie-fips.patch
+Patch20: gnutls-3.3.8-urandom-fd.patch
+Patch21: gnutls-3.3.8-fips-rnd-regr.patch
+Patch22: gnutls-3.3.8-urandom-fd-fips.patch
+Patch23: gnutls-3.3.8-rnd-reregister.patch
+Patch24: gnutls-3.3.8-handshake-reset3.patch
 
 # Wildcard bundling exception https://fedorahosted.org/fpc/ticket/174
 Provides: bundled(gnulib) = 20130424
@@ -142,33 +158,48 @@ This package contains Guile bindings for the library.
 %setup -q
 
 %patch1 -p1 -b .rpath
-%patch2 -p1 -b .v1-fix
-# This patch is not applicable as we use nettle now but some parts will be
-# later reused.
-#%patch7 -p1 -b .fips
-%patch8 -p1 -b .nosrp
-%patch9 -p1 -b .rndport
-%patch10 -p1 -b .suiteb
-%patch11 -p1 -b .cve-2014-0092
-%patch12 -p1 -b .server-hello-fix
-%patch13 -p1 -b .fix-crash-on-certain-names
-%patch14 -p1 -b .cve-2014-8564
+%patch2 -p1 -b .nosrp
+%patch3 -p1 -b .libtasn1
+%patch4 -p1 -b .fips-key
+%patch5 -p1 -b .mem-issue
+%patch6 -p1 -b .testdsa
+%patch7 -p1 -b .padlock-disable
+%patch8 -p1 -b .fips-dh
+%patch9 -p1 -b .fips-drbg
+%patch10 -p1 -b .fips-lcm
+%patch11 -p1 -b .sha224-fix
+%patch12 -p1 -b .fips-rsa-fix
+%patch13 -p1 -b .fips-dsa1024-fix
+%patch14 -p1 -b .handshake-reset
+%patch15 -p1 -b .handshake-reset2
+%patch16 -p1 -b .keygen-fix
+%patch17 -p1 -b .fips-dh2
+%patch18 -p1 -b .cve-2014-8564
+%patch19 -p1 -b .zombie-fips
+%patch20 -p1 -b .init-fd
+%patch21 -p1 -b .fips-regression
+%patch22 -p1 -b .init-fd-fips
+%patch23 -p1 -b .reregister
+%patch24 -p1 -b .handshake-reset3
+sed 's/gnutls_srp.c//g' -i lib/Makefile.in
+sed 's/gnutls_srp.lo//g' -i lib/Makefile.in
+rm -f lib/minitasn1/*.c lib/minitasn1/*.h
+rm -f src/libopts/*.c src/libopts/*.h src/libopts/compat/*.c src/libopts/compat/*.h 
 
 %{SOURCE2} -e
-
-cp -f %{SOURCE3} lib/algorithms
-rm -f doc/gnutls.info*
+autoreconf -if
 
 %build
-
 export LDFLAGS="-Wl,--no-add-needed"
 
+#	   --with-default-trust-store-pkcs11="pkcs11:model=p11-kit-trust;manufacturer=PKCS%2311%20Kit"
 %configure --with-libtasn1-prefix=%{_prefix} \
            --with-included-libcfg \
            --disable-static \
            --disable-openssl-compatibility \
-	   --without-tpm \
            --disable-srp-authentication \
+	   --disable-non-suiteb-curves \
+	   --enable-fips140-mode \
 %if %{with guile}
            --enable-guile \
 %ifarch %{arm}
@@ -186,16 +217,22 @@ export LDFLAGS="-Wl,--no-add-needed"
            --disable-rpath
 # Note that the arm hack above is not quite right and the proper thing would
 # be to compile guile with largefile support.
-make
+make %{?_smp_mflags}
+
+%define __spec_install_post \
+	%{?__debug_package:%{__debug_install_post}} \
+	%{__arch_install_post} \
+	%{__os_install_post} \
+	fipshmac -d $RPM_BUILD_ROOT%{_libdir} $RPM_BUILD_ROOT%{_libdir}/libgnutls.so.28.*.* \
+	file=`basename $RPM_BUILD_ROOT%{_libdir}/libgnutls.so.28.*.hmac` && mv $RPM_BUILD_ROOT%{_libdir}/$file $RPM_BUILD_ROOT%{_libdir}/.$file && ln -s .$file $RPM_BUILD_ROOT%{_libdir}/.libgnutls.so.28.hmac \
+%{nil}
 
 %install
 make install DESTDIR=$RPM_BUILD_ROOT
 rm -f $RPM_BUILD_ROOT%{_bindir}/srptool
 rm -f $RPM_BUILD_ROOT%{_bindir}/gnutls-srpcrypt
 cp -f %{SOURCE1} $RPM_BUILD_ROOT%{_bindir}/libgnutls-config
-cp -f %{SOURCE1} $RPM_BUILD_ROOT%{_bindir}/libgnutls-extra-config
 rm -f $RPM_BUILD_ROOT%{_mandir}/man1/srptool.1
-rm -f $RPM_BUILD_ROOT%{_mandir}/man1/tpmtool.1
 rm -f $RPM_BUILD_ROOT%{_mandir}/man3/*srp*
 rm -f $RPM_BUILD_ROOT%{_infodir}/dir
 rm -f $RPM_BUILD_ROOT%{_libdir}/*.la
@@ -207,7 +244,7 @@ rm -f $RPM_BUILD_ROOT%{_libdir}/pkgconfig/gnutls-dane.pc
 %find_lang gnutls
 
 %check
-make check
+make check %{?_smp_mflags}
 
 %post -p /sbin/ldconfig
 
@@ -242,7 +279,7 @@ fi
 %files -f gnutls.lang
 %defattr(-,root,root,-)
 %{_libdir}/libgnutls.so.28*
-%{_libdir}/libgnutls-xssl.so.0*
+%{_libdir}/.libgnutls.so.28*.hmac
 %doc COPYING COPYING.LESSER README AUTHORS NEWS THANKS
 
 %files c++
@@ -253,6 +290,7 @@ fi
 %{_bindir}/libgnutls*-config
 %{_includedir}/*
 %{_libdir}/libgnutls*.so
+%{_libdir}/.libgnutls.so.*.hmac
 %{_libdir}/pkgconfig/*.pc
 %{_mandir}/man3/*
 %{_infodir}/gnutls*
@@ -261,6 +299,7 @@ fi
 %files utils
 %defattr(-,root,root,-)
 %{_bindir}/certtool
+%{_bindir}/tpmtool
 %{_bindir}/ocsptool
 %{_bindir}/psktool
 %{_bindir}/p11tool
@@ -287,8 +326,71 @@ fi
 %endif
 
 %changelog
-* Fri Nov  7 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> - 3.1.18-10
-- Applied fix for CVE-2014-8564 (#1161472)
+* Mon Jan  5 2015 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-12
+- corrected fix of handshake buffer resets (#1153106)
+
+* Thu Dec 11 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-11
+- Applied fix for urandom FD in FIPS140 mode (#1165047)
+- Applied fix for FIPS140-2 related regression (#1110696)
+
+* Tue Dec  2 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-10
+- Amended fix for urandom FD to avoid regression in FIPS140 mode (#1165047)
+
+* Tue Nov 18 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-9
+- Amended fix for FIPS enforcement issue (#1163848)
+- Fixed issue with applications that close all file descriptors (#1165047)
+
+* Thu Nov 13 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-8
+- Applied fix for FIPS enforcement issue when only /etc/system-fips
+  existed (#1163848)
+
+* Fri Nov  7 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-7
+- Applied fix for CVE-2014-8564 (#1161473)
+
+* Wed Oct 29 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-6
+- when generating test DH keys, enforce the q_bits.
+
+* Tue Oct 21 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-5
+- do not enforce FIPS140-2 policies in non-FIPS140 mode (#1154774)
+
+* Thu Oct 16 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-4
+- reverted change to use the p11-kit certificate storage (#1110750)
+- added functions to test DH/ECDH in FIPS-140-2 mode and fixed
+  RSA key generation (#1110696)
+- added manual dependencies on libtasn1 3.8 as well as p11-kit 0.20.7
+- fixed SHA224 in SSSE3 optimized code
+- fixed issue with handshake buffer resets (#1153106)
+- fixed issue in RSA key generation with specific seeds in FIPS140-2 mode
+
+* Wed Oct 01 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-3
+- added dependency on libtasn1 3.8 (#1110696)
+
+* Thu Sep 18 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-2
+- disabled padlock CPU support in FIPS140-2 mode
+
+* Thu Sep 18 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-1
+- updated to latest stable release
+
+* Fri Sep 05 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-1.b2
+- updated with latest bug fixes for 3.3.x branch
+- delete bundled files
+
+* Thu Sep 04 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8b1-1
+- updated with latest bug fixes for 3.3.x branch
+
+* Fri Aug 22 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.7-1
+- new upstream release (#1110696)
+- allow DSA/DH key generation with 1024 when not in FIPS140-2 mode (#1132705)
+
+* Fri Aug 15 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.7b1-1
+- updated with latest bug fixes for 3.3.x branch
+- utilize the p11-kit trust store (#1110750)
+
+* Tue Jul 29 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.6-2
+- correct path of fipscheck links
+
+* Wed Jul 23 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.6-1
+- rebased to 3.3.6 and enabled fips mode (#1110696)
 
 * Wed May 28 2014 Nikos Mavrogiannopoulos <nmav@redhat.com> - 3.1.18-9
 - fix session ID length check (#1102027)
