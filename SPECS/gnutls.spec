@@ -3,7 +3,7 @@
 Summary: A TLS protocol implementation
 Name: gnutls
 Version: 3.3.8
-Release: 12%{?dist}.1
+Release: 14%{?dist}
 # The libraries are LGPLv2.1+, utilities are GPLv3+
 License: GPLv3+ and LGPLv2+
 Group: System Environment/Libraries
@@ -58,6 +58,7 @@ Patch22: gnutls-3.3.8-urandom-fd-fips.patch
 Patch23: gnutls-3.3.8-rnd-reregister.patch
 Patch24: gnutls-3.3.8-handshake-reset3.patch
 Patch25: gnutls-3.3.8-fips-reseed.patch
+Patch26: gnutls-3.3.8-md5-downgrade.patch
 
 # Wildcard bundling exception https://fedorahosted.org/fpc/ticket/174
 Provides: bundled(gnulib) = 20130424
@@ -183,6 +184,7 @@ This package contains Guile bindings for the library.
 %patch23 -p1 -b .reregister
 %patch24 -p1 -b .handshake-reset3
 %patch25 -p1 -b .fips-reseed
+%patch26 -p1 -b .md5-downgrade
 sed 's/gnutls_srp.c//g' -i lib/Makefile.in
 sed 's/gnutls_srp.lo//g' -i lib/Makefile.in
 rm -f lib/minitasn1/*.c lib/minitasn1/*.h
@@ -328,7 +330,10 @@ fi
 %endif
 
 %changelog
-* Fri Jun  5 2015 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-12.1
+* Wed Dec  9 2015 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-14
+- Prevent downgrade attack to RSA-MD5 in server key exchange.
+
+* Fri Jun  5 2015 Nikos Mavrogiannopoulos <nmav@redhat.com> 3.3.8-13
 - Corrected reseed and respect of max_number_of_bits_per_request in 
   FIPS140-2 mode. Also enhanced the initial tests. (#1228199)
 
