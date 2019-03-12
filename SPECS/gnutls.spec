@@ -3,7 +3,7 @@
 Summary: A TLS protocol implementation
 Name: gnutls
 Version: 3.3.29
-Release: 8%{?dist}
+Release: 9%{?dist}
 # The libraries are LGPLv2.1+, utilities are GPLv3+
 License: GPLv3+ and LGPLv2+
 Group: System Environment/Libraries
@@ -79,6 +79,8 @@ Patch23: gnutls-3.3.29-serv-large-key-resumption.patch
 # HMAC-SHA-256 cipher suites brought back downstream for compatibility
 # The priority was set below AEAD
 Patch24: gnutls-3.3.29-bring-back-hmac-sha256.patch
+# Run KAT startup test for ECDSA (using secp256r1 curve) (rhbz#1673919)
+Patch25: gnutls-3.3.29-fips140-fix-ecdsa-kat-selftest.patch
 # Wildcard bundling exception https://fedorahosted.org/fpc/ticket/174
 Provides: bundled(gnulib) = 20130424
 
@@ -201,6 +203,7 @@ This package contains Guile bindings for the library.
 %patch22 -p1
 %patch23 -p1
 %patch24 -p1
+%patch25 -p1
 
 sed 's/gnutls_srp.c//g' -i lib/Makefile.in
 sed 's/gnutls_srp.lo//g' -i lib/Makefile.in
@@ -359,6 +362,9 @@ fi
 %endif
 
 %changelog
+* Tue Feb 12 2019 Anderson Sasaki <ansasaki@redhat.com> 3.3.29-9
+- Make sure the FIPS startup KAT selftest run for ECDSA (#1673919)
+
 * Fri Jul 20 2018 Anderson Sasaki <ansasaki@redhat.com> 3.3.29-8
 - Backported --sni-hostname option which allows overriding the hostname
   advertised to the peer (#1444792)
