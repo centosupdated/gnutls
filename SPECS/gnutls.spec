@@ -1,10 +1,19 @@
 Version:	3.6.8
-Release: 3%{?dist}
+Release: 9%{?dist}
 Patch1:	gnutls-3.2.7-rpath.patch
 Patch2:	gnutls-3.6.4-no-now-guile.patch
 Patch3:	gnutls-3.6.5-fix-fips-signature-post.patch
 Patch4: gnutls-3.6.8-fips-aes-cbc-kat.patch
 Patch5: gnutls-3.6.8-multiple-key-updates.patch
+Patch6: gnutls-3.6.8-fips-rng-continuous.patch
+Patch7: gnutls-3.6.8-session-ticket-ub.patch
+Patch8: gnutls-3.6.8-pkcs11-login-error.patch
+Patch9: gnutls-3.6.8-fips-deterministic-ecdsa.patch
+Patch10: gnutls-3.6.8-aead-cipher-encryptv2.patch
+Patch11: gnutls-3.6.8-fips-rsa-random-selftests.patch
+Patch12: gnutls-3.6.8-decr-len.patch
+Patch13: gnutls-3.6.8-fix-aead-cipher-encryptv2.patch
+Patch14: gnutls-3.6.8-fix-cfb8-decrypt.patch
 %bcond_without dane
 %if 0%{?rhel}
 %bcond_with guile
@@ -288,6 +297,27 @@ fi
 %endif
 
 %changelog
+* Wed Nov  6 2019 Daiki Ueno <dueno@redhat.com> - 3.6.8-9
+- Fix CFB8 decryption when repeatedly called (#1757848)
+- Fix gnutls_aead_cipher_{en,de}cryptv2 with input not multiple of block size (#1757856)
+
+* Fri Aug 16 2019 Daiki Ueno <dueno@redhat.com> - 3.6.8-8
+- Use fallback random function for RSA blinding in FIPS selftests
+
+* Fri Aug 16 2019 Daiki Ueno <dueno@redhat.com> - 3.6.8-7
+- Fix deterministic signature creation in selftests
+
+* Fri Aug 16 2019 Daiki Ueno <dueno@redhat.com> - 3.6.8-6
+- Treat login error more gracefully when enumerating PKCS#11 tokens (#1705478)
+- Use deterministic ECDSA/DSA in FIPS selftests (#1716560)
+- Add gnutls_aead_cipher_{encrypt,decrypt}v2 functions (#1684461)
+
+* Fri Aug  9 2019 Daiki Ueno <dueno@redhat.com> - 3.6.8-5
+- Avoid UB when encrypting session tickets
+
+* Tue Jul  2 2019 Daiki Ueno <dueno@redhat.com> - 3.6.8-4
+- Add RNG continuous test under FIPS
+
 * Fri Jun 14 2019 Daiki Ueno <dueno@redhat.com> - 3.6.8-3
 - Follow-up fix on multiple key updates handling (#1673975)
 
