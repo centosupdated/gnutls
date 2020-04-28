@@ -1,5 +1,5 @@
 Version:	3.6.8
-Release: 8%{?dist}
+Release: 9%{?dist}
 Patch1:	gnutls-3.2.7-rpath.patch
 Patch2:	gnutls-3.6.4-no-now-guile.patch
 Patch3:	gnutls-3.6.5-fix-fips-signature-post.patch
@@ -11,6 +11,9 @@ Patch8: gnutls-3.6.8-pkcs11-login-error.patch
 Patch9: gnutls-3.6.8-fips-deterministic-ecdsa.patch
 Patch10: gnutls-3.6.8-aead-cipher-encryptv2.patch
 Patch11: gnutls-3.6.8-fips-rsa-random-selftests.patch
+Patch12: gnutls-3.6.8-decr-len.patch
+Patch13: gnutls-3.6.8-fix-aead-cipher-encryptv2.patch
+Patch14: gnutls-3.6.8-fix-cfb8-decrypt.patch
 %bcond_without dane
 %if 0%{?rhel}
 %bcond_with guile
@@ -294,6 +297,10 @@ fi
 %endif
 
 %changelog
+* Wed Nov  6 2019 Daiki Ueno <dueno@redhat.com> - 3.6.8-9
+- Fix CFB8 decryption when repeatedly called (#1757848)
+- Fix gnutls_aead_cipher_{en,de}cryptv2 with input not multiple of block size (#1757856)
+
 * Fri Aug 16 2019 Daiki Ueno <dueno@redhat.com> - 3.6.8-8
 - Use fallback random function for RSA blinding in FIPS selftests
 
