@@ -1,5 +1,5 @@
 Version:	3.6.8
-Release: 9%{?dist}
+Release: 10%{?dist}
 Patch1:	gnutls-3.2.7-rpath.patch
 Patch2:	gnutls-3.6.4-no-now-guile.patch
 Patch3:	gnutls-3.6.5-fix-fips-signature-post.patch
@@ -14,6 +14,7 @@ Patch11: gnutls-3.6.8-fips-rsa-random-selftests.patch
 Patch12: gnutls-3.6.8-decr-len.patch
 Patch13: gnutls-3.6.8-fix-aead-cipher-encryptv2.patch
 Patch14: gnutls-3.6.8-fix-cfb8-decrypt.patch
+Patch15: gnutls-3.6.12-dtls-random.patch
 %bcond_without dane
 %if 0%{?rhel}
 %bcond_with guile
@@ -297,6 +298,9 @@ fi
 %endif
 
 %changelog
+* Tue Apr 21 2020 Daiki Ueno <dueno@redhat.com> - 3.6.8-10
+- Fix CVE-2020-11501 (#1826176)
+
 * Wed Nov  6 2019 Daiki Ueno <dueno@redhat.com> - 3.6.8-9
 - Fix CFB8 decryption when repeatedly called (#1757848)
 - Fix gnutls_aead_cipher_{en,de}cryptv2 with input not multiple of block size (#1757856)
