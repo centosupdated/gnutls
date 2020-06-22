@@ -1,5 +1,5 @@
 Version:	3.6.8
-Release: 10%{?dist}
+Release: 11%{?dist}
 Patch1:	gnutls-3.2.7-rpath.patch
 Patch2:	gnutls-3.6.4-no-now-guile.patch
 Patch3:	gnutls-3.6.5-fix-fips-signature-post.patch
@@ -15,6 +15,7 @@ Patch12: gnutls-3.6.8-decr-len.patch
 Patch13: gnutls-3.6.8-fix-aead-cipher-encryptv2.patch
 Patch14: gnutls-3.6.8-fix-cfb8-decrypt.patch
 Patch15: gnutls-3.6.12-dtls-random.patch
+Patch16: gnutls-3.6.14-totp-init.patch
 %bcond_without dane
 %if 0%{?rhel}
 %bcond_with guile
@@ -298,6 +299,9 @@ fi
 %endif
 
 %changelog
+* Mon Jun  8 2020 Daiki Ueno <dueno@redhat.com> - 3.6.8-11
+- Fix CVE-2020-13777 (#1844147)
+
 * Tue Apr 21 2020 Daiki Ueno <dueno@redhat.com> - 3.6.8-10
 - Fix CVE-2020-11501 (#1826176)
 
