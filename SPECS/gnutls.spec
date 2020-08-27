@@ -1,5 +1,5 @@
 Version:	3.6.14
-Release: 5%{?dist}
+Release: 6%{?dist}
 Patch1:	gnutls-3.2.7-rpath.patch
 Patch2:	gnutls-3.6.4-no-now-guile.patch
 Patch3:	gnutls-3.6.13-enable-intel-cet.patch
@@ -8,6 +8,7 @@ Patch5:	gnutls-3.6.14-fips-mode-check.patch
 Patch6:	gnutls-3.6.14-fips-dh-primes.patch
 Patch7:	gnutls-3.6.14-memcmp.patch
 Patch8:	gnutls-3.6.14-fips-dh-check.patch
+Patch9:	gnutls-3.6.14-fix-iovec-memory-leak.patch
 %bcond_without dane
 %if 0%{?rhel}
 %bcond_with guile
@@ -291,6 +292,9 @@ fi
 %endif
 
 %changelog
+* Mon Aug 24 2020 Daiki Ueno <dueno@redhat.com> - 3.6.14-6
+- Fix memory leak when serializing iovec_t (#1844112)
+
 * Sat Jul 18 2020 Daiki Ueno <dueno@redhat.com> - 3.6.14-5
 - Perform validation checks on (EC)DH public keys and share secrets (#1855803)
 
