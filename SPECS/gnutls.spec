@@ -1,5 +1,5 @@
 Version:	3.6.14
-Release: 7%{?dist}
+Release: 8%{?dist}
 Patch1:	gnutls-3.2.7-rpath.patch
 Patch2:	gnutls-3.6.4-no-now-guile.patch
 Patch3:	gnutls-3.6.13-enable-intel-cet.patch
@@ -12,6 +12,9 @@ Patch9:	gnutls-3.6.14-fix-iovec-memory-leak.patch
 Patch10:	gnutls-3.6.14-fips-dh-selftests.patch
 Patch11:	gnutls-3.6.14-fips-kdf-selftests.patch
 Patch12:	gnutls-3.6.14-no-renegotiation.patch
+# https://lists.lysator.liu.se/pipermail/nettle-bugs/2021/009458.html
+Patch13:	gnutls-3.6.14-ecdsa-verify.patch
+Patch14:	gnutls-3.6.14-test-fixes.patch
 %bcond_without dane
 %if 0%{?rhel}
 %bcond_with guile
@@ -224,8 +227,8 @@ rm -f $RPM_BUILD_ROOT%{_libdir}/pkgconfig/gnutls-dane.pc
 
 %find_lang gnutls
 
-#check 
-#make check %{?_smp_mflags}
+%check
+make check %{?_smp_mflags}
 
 %post devel
 if [ -f %{_infodir}/gnutls.info.gz ]; then
@@ -295,9 +298,8 @@ fi
 %endif
 
 %changelog
-* Tue Jan 05 2021 Johnny Hughes <johnny@centos.org> - 3.6.14-7
-- Skip timebomb test (RH bug 1908110, upstream bug 1135
-  https://gitlab.com/gnutls/gnutls/-/issues/1135
+* Thu Apr  1 2021 Daiki Ueno <dueno@redhat.com> - 3.6.14-8
+- Port fixes for potential miscalculation in ecdsa_verify (#1942929)
 
 * Tue Nov  3 2020 Daiki Ueno <dueno@redhat.com> - 3.6.14-7
 - Increase DH key bits to >= 2048 in self-tests (#1879506)
