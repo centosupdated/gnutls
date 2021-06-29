@@ -1,5 +1,5 @@
 Version:	3.6.16
-Release: 3%{?dist}
+Release: 4%{?dist}
 Patch1:	gnutls-3.2.7-rpath.patch
 Patch2:	gnutls-3.6.4-no-now-guile.patch
 Patch3:	gnutls-3.6.13-enable-intel-cet.patch
@@ -7,6 +7,7 @@ Patch10:	gnutls-3.6.14-fips-dh-selftests.patch
 Patch11:	gnutls-3.6.14-fips-kdf-selftests.patch
 Patch12:	gnutls-3.6.16-tls12-cert-type.patch
 Patch13:	gnutls-3.6.16-trust-ca-sha1.patch
+Patch14:	gnutls-3.6.16-doc-p11tool-ckaid.patch
 %bcond_without dane
 %if 0%{?rhel}
 %bcond_with guile
@@ -290,6 +291,9 @@ fi
 %endif
 
 %changelog
+* Mon Jun 28 2021 Daiki Ueno <dueno@redhat.com> - 3.6.16-4
+- p11tool: Document ID reuse behavior when importing certs (#1776250)
+
 * Mon Jun  7 2021 Daiki Ueno <dueno@redhat.com> - 3.6.16-3
 - Treat SHA-1 signed CA in the trusted set differently (#1965445)
 
