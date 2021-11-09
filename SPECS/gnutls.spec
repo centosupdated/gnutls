@@ -1,20 +1,13 @@
-Version:	3.6.14
-Release: 8%{?dist}
+Version:	3.6.16
+Release: 4%{?dist}
 Patch1:	gnutls-3.2.7-rpath.patch
 Patch2:	gnutls-3.6.4-no-now-guile.patch
 Patch3:	gnutls-3.6.13-enable-intel-cet.patch
-Patch4:	gnutls-3.6.14-autogen-int.patch
-Patch5:	gnutls-3.6.14-fips-mode-check.patch
-Patch6:	gnutls-3.6.14-fips-dh-primes.patch
-Patch7:	gnutls-3.6.14-memcmp.patch
-Patch8:	gnutls-3.6.14-fips-dh-check.patch
-Patch9:	gnutls-3.6.14-fix-iovec-memory-leak.patch
 Patch10:	gnutls-3.6.14-fips-dh-selftests.patch
 Patch11:	gnutls-3.6.14-fips-kdf-selftests.patch
-Patch12:	gnutls-3.6.14-no-renegotiation.patch
-# https://lists.lysator.liu.se/pipermail/nettle-bugs/2021/009458.html
-Patch13:	gnutls-3.6.14-ecdsa-verify.patch
-Patch14:	gnutls-3.6.14-test-fixes.patch
+Patch12:	gnutls-3.6.16-tls12-cert-type.patch
+Patch13:	gnutls-3.6.16-trust-ca-sha1.patch
+Patch14:	gnutls-3.6.16-doc-p11tool-ckaid.patch
 %bcond_without dane
 %if 0%{?rhel}
 %bcond_with guile
@@ -298,8 +291,30 @@ fi
 %endif
 
 %changelog
-* Thu Apr  1 2021 Daiki Ueno <dueno@redhat.com> - 3.6.14-8
-- Port fixes for potential miscalculation in ecdsa_verify (#1942929)
+* Mon Jun 28 2021 Daiki Ueno <dueno@redhat.com> - 3.6.16-4
+- p11tool: Document ID reuse behavior when importing certs (#1776250)
+
+* Mon Jun  7 2021 Daiki Ueno <dueno@redhat.com> - 3.6.16-3
+- Treat SHA-1 signed CA in the trusted set differently (#1965445)
+
+* Wed May 26 2021 Daiki Ueno <dueno@redhat.com> - 3.6.16-2
+- Filter certificate_types in TLS 1.2 CR based on signature algorithms (#1942216)
+
+* Mon May 24 2021 Daiki Ueno <dueno@redhat.com> - 3.6.16-1
+- Update to upstream 3.6.16 release (#1956783)
+- Fix potential use-after-free in key_share handling (#1927597)
+- Fix potential use-after-free in pre_shared_key handling (#1927593)
+- Stop gnutls-serv relying on AI_ADDRCONFIG to decide listening address (#1908334)
+- Fix cert expiration issue in tests (#1908110)
+
+* Thu Apr  1 2021 Daiki Ueno <dueno@redhat.com> - 3.6.14-10
+- Port fixes for potential miscalculation in ecdsa_verify (#1942931)
+
+* Tue Nov 24 2020 Daiki Ueno <dueno@redhat.com> - 3.6.14-9
+- Revert the previous change
+
+* Wed Nov 11 2020 Daiki Ueno <dueno@redhat.com> - 3.6.14-8
+- Depend on specific NVR of gmp and nettle (#1812933)
 
 * Tue Nov  3 2020 Daiki Ueno <dueno@redhat.com> - 3.6.14-7
 - Increase DH key bits to >= 2048 in self-tests (#1879506)
