@@ -1,10 +1,12 @@
 # This spec file has been automatically updated
 Version:	3.7.2
-Release: 4%{?dist}
+Release: 8%{?dist}
 Patch1:	gnutls-3.6.7-no-now-guile.patch
 Patch2:	gnutls-3.2.7-rpath.patch
 Patch3:	gnutls-3.7.2-config-allowlisting.patch
 Patch4:	gnutls-3.7.2-key-share-ecdhx.patch
+Patch5:	gnutls-3.7.2-enable-intel-cet.patch
+Patch6: gnutls-3.7.2-libopts-covscan.patch
 %bcond_with bootstrap
 %bcond_without dane
 %if 0%{?rhel}
@@ -168,7 +170,17 @@ echo "SYSTEM=NORMAL" >> tests/system.prio
 %if !%{with bootstrap}
 # These are ordered by dependency:
 touch doc/functions/* doc/enums/*
-touch doc/enums.texi doc/invoke*.texi doc/gnutls-api.texi
+touch doc/enums.texi doc/gnutls-api.texi
+touch doc/invoke-gnutls-cli.texi
+touch doc/invoke-gnutls-cli-debug.texi
+touch doc/invoke-gnutls-serv.texi
+touch doc/invoke-certtool.texi
+touch doc/invoke-ocsptool.texi
+touch doc/invoke-danetool.texi
+touch doc/invoke-srptool.texi
+touch doc/invoke-psktool.texi
+touch doc/invoke-p11tool.texi
+touch doc/invoke-tpmtool.texi
 touch doc/stamp_functions doc/stamp_enums
 touch doc/gnutls.info doc/gnutls.html doc/manpages/stamp_mans
 %endif
@@ -177,8 +189,9 @@ touch doc/gnutls.info doc/gnutls.html doc/manpages/stamp_mans
 # via the crypto policies
 
 %build
-CCASFLAGS="$CCASFLAGS -Wa,--generate-missing-build-notes=yes"
-export CCASFLAGS
+%ifarch aarch64 ppc64le
+%define _lto_cflags %{nil}
+%endif
 
 %if %{with guile}
 # These should be checked by m4/guile.m4 instead of configure.ac
@@ -309,6 +322,21 @@ make check %{?_smp_mflags} GNUTLS_SYSTEM_PRIORITY_FILE=/dev/null
 %endif
 
 %changelog
+* Thu Oct 21 2021 Daiki Ueno <dueno@redhat.com> - 3.7.2-8
+- Fix issues in bundled libopts, spotted by covscan (#1938730)
+
+* Tue Oct 12 2021 Daiki Ueno <dueno@redhat.com> - 3.7.2-7
+- Enable Intel CET
+- Remove unnecessary CCASFLAGS setting for annocheck
+
+* Thu Aug 19 2021 Daiki Ueno <dueno@redhat.com> - 3.7.2-6
+- Reorder doc/invoke-*.texi generation (#1975482)
+- Temporarily disable LTO for aarch64 and ppc64le
+
+* Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 3.7.2-5
+- Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
+  Related: rhbz#1991688
+
 * Mon Aug  2 2021 Daiki Ueno <dueno@redhat.com> - 3.7.2-4
 - Disable GOST cryptography by default (#1945292)
 - Tighten timestamp adjustment when not bootstrapping (#1975482)
