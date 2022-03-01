@@ -1,12 +1,28 @@
-# This spec file has been automatically updated
-Version:	3.7.2
-Release: 8%{?dist}
+%define srpmhash() %{lua:
+local files = rpm.expand("%_specdir/gnutls.spec")
+for i, p in ipairs(patches) do
+   files = files.." "..p
+end
+for i, p in ipairs(sources) do
+   files = files.." "..p
+end
+local sha256sum = assert(io.popen("cat "..files.."| sha256sum"))
+local hash = sha256sum:read("*a")
+sha256sum:close()
+print(string.sub(hash, 0, 16))
+}
+
+Version: 3.7.3
+Release: 5%{?dist}
 Patch1:	gnutls-3.6.7-no-now-guile.patch
 Patch2:	gnutls-3.2.7-rpath.patch
-Patch3:	gnutls-3.7.2-config-allowlisting.patch
-Patch4:	gnutls-3.7.2-key-share-ecdhx.patch
-Patch5:	gnutls-3.7.2-enable-intel-cet.patch
-Patch6: gnutls-3.7.2-libopts-covscan.patch
+Patch3:	gnutls-3.7.2-enable-intel-cet.patch
+Patch4: gnutls-3.7.2-no-explicit-init.patch
+Patch5: gnutls-3.7.3-disable-config-reload.patch
+Patch6: gnutls-3.7.3-fips-rsa-keygen.patch
+Patch7: gnutls-3.7.3-ktls-stub.patch
+Patch8: gnutls-3.7.3-fips-pkcs12.patch
+Patch9: gnutls-3.7.3-fix-tests-in-fips.patch
 %bcond_with bootstrap
 %bcond_without dane
 %if 0%{?rhel}
@@ -17,6 +33,7 @@ Patch6: gnutls-3.7.2-libopts-covscan.patch
 %bcond_without fips
 %endif
 %bcond_with tpm12
+%bcond_without tpm2
 %bcond_with gost
 
 Summary: A TLS protocol implementation
@@ -27,11 +44,13 @@ BuildRequires: p11-kit-devel >= 0.21.3, gettext-devel
 BuildRequires: zlib-devel, readline-devel, libtasn1-devel >= 4.3
 %if %{with bootstrap}
 BuildRequires: automake, autoconf, gperf, libtool, texinfo
-BuildRequires: autogen-libopts-devel >= 5.18, autogen
 %endif
 BuildRequires: nettle-devel >= 3.5.1
 %if %{with tpm12}
 BuildRequires: trousers-devel >= 0.3.11.2
+%endif
+%if %{with tpm2}
+BuildRequires: tpm2-tss-devel >= 3.0.3
 %endif
 BuildRequires: libidn2-devel
 BuildRequires: libunistring-devel
@@ -167,24 +186,6 @@ rm -f lib/minitasn1/*.c lib/minitasn1/*.h
 
 echo "SYSTEM=NORMAL" >> tests/system.prio
 
-%if !%{with bootstrap}
-# These are ordered by dependency:
-touch doc/functions/* doc/enums/*
-touch doc/enums.texi doc/gnutls-api.texi
-touch doc/invoke-gnutls-cli.texi
-touch doc/invoke-gnutls-cli-debug.texi
-touch doc/invoke-gnutls-serv.texi
-touch doc/invoke-certtool.texi
-touch doc/invoke-ocsptool.texi
-touch doc/invoke-danetool.texi
-touch doc/invoke-srptool.texi
-touch doc/invoke-psktool.texi
-touch doc/invoke-p11tool.texi
-touch doc/invoke-tpmtool.texi
-touch doc/stamp_functions doc/stamp_enums
-touch doc/gnutls.info doc/gnutls.html doc/manpages/stamp_mans
-%endif
-
 # Note that we explicitly enable SHA1, as SHA1 deprecation is handled
 # via the crypto policies
 
@@ -202,9 +203,16 @@ GUILD=%{_bindir}/guild2.2
 export GUILD
 %endif
 
+%if %{with fips}
+eval $(sed -n 's/^\(\(NAME\|VERSION_ID\)=.*\)/OS_\1/p' /etc/os-release)
+export FIPS_MODULE_NAME="$OS_NAME $OS_VERSION_ID %name"
+%endif
+
 %configure \
 %if %{with fips}
            --enable-fips140-mode \
+           --with-fips140-module-name="$FIPS_MODULE_NAME" \
+           --with-fips140-module-version=%{version}-%{srpmhash} \
 %endif
 %if %{with gost}
     	   --enable-gost \
@@ -221,6 +229,11 @@ export GUILD
            --with-trousers-lib=%{_libdir}/libtspi.so.1 \
 %else
            --without-tpm \
+%endif
+%if %{with tpm2}
+           --with-tpm2 \
+%else
+           --without-tpm2 \
 %endif
            --htmldir=%{_docdir}/manual \
 %if %{with guile}
@@ -322,6 +335,36 @@ make check %{?_smp_mflags} GNUTLS_SYSTEM_PRIORITY_FILE=/dev/null
 %endif
 
 %changelog
+* Thu Feb 17 2022 Zoltan Fridrich <zfridric@redhat.com> - 3.7.3-5
+- Fix upstream testsuite in fips mode (#2051637)
+
+* Wed Feb 16 2022 Daiki Ueno <dueno@redhat.com> - 3.7.3-4
+- Specify FIPS140-3 module name and version
+- fips: allow a few more primes in RSA key generation
+- fips: tighten PKCS#12 algorithm checks
+- Correct return value of KTLS stub API
+
+* Tue Feb 15 2022 Zoltan Fridrich <zfridric@redhat.com> - 3.7.3-3
+- Disable config reload in order to not break allowlisting (#2042532)
+
+* Wed Feb  2 2022 Daiki Ueno <dueno@redhat.com> - 3.7.3-2
+- Build with TPM2 support, patch from Alexander Sosedkin (#2033220)
+
+* Tue Jan 18 2022 Daiki Ueno <dueno@redhat.com> - 3.7.3-1
+- Update to gnutls 3.7.3 (#2033220)
+
+* Wed Dec 22 2021 Daiki Ueno <dueno@redhat.com> - 3.7.2-10
+- Update gnutls_{hash,hmac}_copy man-pages as well (#1999639)
+
+* Wed Dec 22 2021 Daiki Ueno <dueno@redhat.com> - 3.7.2-9
+- Drop support for GNUTLS_NO_EXPLICIT_INIT envvar in favor of
+  GNUTLS_NO_IMPLICIT_INIT (#1999639)
+- Expand documentation of gnutls_{hash,hmac}_copy, mentioning that
+  those do not always work (#1999639)
+
+* Tue Dec 21 2021 Daiki Ueno <dueno@redhat.com> - 3.7.2-9
+- Fix race condition when resolving SYSTEM priority in allowlisting mode (#2012249)
+
 * Thu Oct 21 2021 Daiki Ueno <dueno@redhat.com> - 3.7.2-8
 - Fix issues in bundled libopts, spotted by covscan (#1938730)
 
