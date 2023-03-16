@@ -10,6 +10,7 @@ Patch13:	gnutls-3.6.16-trust-ca-sha1.patch
 Patch14:	gnutls-3.6.16-doc-p11tool-ckaid.patch
 Patch15:	gnutls-3.6.16-pkcs7-verify.patch
 Patch16:	gnutls-3.6.16-cpuid.patch
+Patch17:	gnutls-3.7.8-rsa-kx-timing.patch
 %bcond_without dane
 %if 0%{?rhel}
 %bcond_with guile
@@ -294,8 +295,9 @@ fi
 %endif
 
 %changelog
-* Mon Dec 19 2022 Daiki Ueno <dueno@redhat.com> - 3.6.16-6
-- Fix x86_64 CPU feature detection when AVX is not available (#2116610)
+* Thu Feb 23 2023 Zoltan Fridrich <zfridric@redhat.com> - 3.6.16-6
+- Fix x86_64 CPU feature detection when AVX is not available (#2131152)
+- Fix timing side-channel in TLS RSA key exchange (#2162598)
 
 * Mon Aug 29 2022 Daiki Ueno <dueno@redhat.com> - 3.6.16-5
 - Fix double-free in gnutls_pkcs7_verify (#2109788)
