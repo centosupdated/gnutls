@@ -13,7 +13,7 @@ print(string.sub(hash, 0, 16))
 }
 
 Version: 3.7.6
-Release: 11%{?dist}
+Release: 18%{?dist}
 # not upstreamed
 Patch: gnutls-3.6.7-no-now-guile.patch
 Patch: gnutls-3.2.7-rpath.patch
@@ -28,6 +28,18 @@ Patch: gnutls-3.7.6-aes-gcm-pt-limit.patch
 Patch: gnutls-3.7.6-pkcs7-verify.patch
 Patch: gnutls-3.7.6-fips-pkcs12-des-cbc.patch
 Patch: gnutls-3.7.6-fips-rsa-key-sizes.patch
+Patch: gnutls-3.7.6-fips-symkey-limit.patch
+Patch: gnutls-3.7.6-fips-ecdsa-hash-check.patch
+Patch: gnutls-3.7.8-xts-key-check.patch
+Patch: gnutls-3.7.8-clear-session-ticket.patch
+Patch: gnutls-3.7.7-aes-cbc-padding-support.patch
+Patch: gnutls-3.7.8-integrity-check.patch
+Patch: gnutls-3.7.6-fips-service-indicator-test-functions.patch
+Patch: gnutls-3.7.6-fips-ccm-taglen.patch
+Patch: gnutls-3.7.6-fips-rsa-pss-saltlen.patch
+Patch: gnutls-3.7.8-revert-hmac-name.patch
+Patch: gnutls-3.7.8-rsa-kx-timing.patch
+Patch: gnutls-3.7.8-fips-pct-dh.patch
 
 # not upstreamed
 Patch: gnutls-3.7.3-disable-config-reload.patch
@@ -194,10 +206,7 @@ This package contains Guile bindings for the library.
 %endif
 
 %prep
-# Workaround: to allow building the package under FIPS, do not treat
-# errors in the GPG check as fatal, where EdDSA signature verification
-# is not allowed:
-%{gpgverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}' || :
+%{gpgverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}'
 
 %autosetup -p1 -S git
 
@@ -325,8 +334,10 @@ rm -f $RPM_BUILD_ROOT%{_libdir}/pkgconfig/gnutls-dane.pc
 # doing it twice should be a no-op the second time,
 # and this way we avoid redefining it and missing a future change
 %{__spec_install_post}
-./lib/fipshmac "$RPM_BUILD_ROOT%{_libdir}/libgnutls.so.30" > $RPM_BUILD_ROOT%{_libdir}/.gnutls.hmac
-sed -i "s^$RPM_BUILD_ROOT/usr^^" $RPM_BUILD_ROOT%{_libdir}/.gnutls.hmac
+fname=`basename $RPM_BUILD_ROOT%{_libdir}/libgnutls.so.30.*.*`
+./lib/fipshmac "$RPM_BUILD_ROOT%{_libdir}/libgnutls.so.30" > "$RPM_BUILD_ROOT%{_libdir}/.$fname.hmac"
+sed -i "s^$RPM_BUILD_ROOT/usr^^" "$RPM_BUILD_ROOT%{_libdir}/.$fname.hmac"
+ln -s ".$fname.hmac" "$RPM_BUILD_ROOT%{_libdir}/.libgnutls.so.30.hmac"
 %endif
 
 %if %{with fips}
@@ -347,7 +358,7 @@ make check %{?_smp_mflags} GNUTLS_SYSTEM_PRIORITY_FILE=/dev/null
 %files -f gnutls.lang
 %{_libdir}/libgnutls.so.30*
 %if %{with fips}
-%{_libdir}/.gnutls.hmac
+%{_libdir}/.libgnutls.so.30*.hmac
 %endif
 %doc README.md AUTHORS NEWS THANKS
 %license LICENSE doc/COPYING doc/COPYING.LESSER
@@ -395,6 +406,36 @@ make check %{?_smp_mflags} GNUTLS_SYSTEM_PRIORITY_FILE=/dev/null
 %endif
 
 %changelog
+* Tue Feb 28 2023 Daiki Ueno <dueno@redhat.com> - 3.7.6-18
+- Update gnutls-3.7.8-fips-pct-dh.patch to the upstream version (#2168143)
+
+* Fri Feb 10 2023 Daiki Ueno <dueno@redhat.com> - 3.7.6-17
+- Fix timing side-channel in TLS RSA key exchange (#2162601)
+
+* Fri Feb 10 2023 Daiki Ueno <dueno@redhat.com> - 3.7.6-16
+- fips: extend PCT to DH key generation (#2168143)
+
+* Thu Dec 15 2022 Zoltan Fridrich <zfridric@redhat.com> - 3.7.6-15
+- fips: rename hmac file to its previous name (#2148269)
+
+* Tue Nov 22 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-14
+- cipher: add restriction on CCM tag length under FIPS mode (#2137807)
+- nettle: mark non-compliant RSA-PSS salt length to be not-approved (#2143266)
+
+* Tue Nov 15 2022 Zoltan Fridrich <zfridric@redhat.com> - 3.7.6-13
+- fips: make XTS key check failure not fatal (#2130971)
+- enable source archive verification again (#2127094)
+- clear server's session ticket indication at rehandshake (#2136072)
+- crypto-api: add block cipher API with automatic padding (#2084161)
+- fips: remove library path checking from FIPS integrity check (#2140908)
+
+* Tue Sep 27 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-12
+- fips: mark PBKDF2 with short key and output sizes non-approved
+- fips: only mark HMAC as approved in PBKDF2
+- fips: mark gnutls_key_generate with short key sizes non-approved
+- fips: fix checking on hash algorithm used in ECDSA
+- fips: preserve operation context around FIPS selftests API
+
 * Fri Aug 26 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-11
 - Supply --with{,out}-{zlib,brotli,zstd} explicitly
 
@@ -412,31 +453,31 @@ make check %{?_smp_mflags} GNUTLS_SYSTEM_PRIORITY_FILE=/dev/null
 - Update gnutls-3.7.6-cpuid-fixes.patch
 
 * Sat Aug 20 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-6
-- Mark RSA SigVer operation approved for known modulus sizes (#2119770)
+- Mark RSA SigVer operation approved for known modulus sizes (#2091903)
 - accelerated: clear AVX bits if it cannot be queried through XSAVE
 
 * Thu Aug  4 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-5
-- Block DES-CBC usage in decrypting PKCS#12 bag under FIPS (#2115314)
+- Block DES-CBC usage in decrypting PKCS#12 bag under FIPS (#2115244)
 - sysrng: reseed source DRBG for prediction resistance
 
 * Fri Jul 29 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-4
 - Make gnutls-cli work with KTLS for testing
-- Fix double-free in gnutls_pkcs7_verify (#2109789)
+- Fix double-free in gnutls_pkcs7_verify (#2109790)
 
 * Mon Jul 25 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-3
-- Limit input size for AES-GCM according to SP800-38D (#2108635)
+- Limit input size for AES-GCM according to SP800-38D (#2095251)
 - Do not treat GPG verification errors as fatal
 - Remove gnutls-3.7.6-libgnutlsxx-const.patch
 
 * Tue Jul 19 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-2
-- Allow enabling KTLS with config file (#2108532)
+- Allow enabling KTLS with config file (#2042009)
 
 * Fri Jul  1 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-1
-- Update to gnutls 3.7.6 (#2102591)
+- Update to gnutls 3.7.6 (#2097327)
 
 * Thu Mar 31 2022 Daiki Ueno <dueno@redhat.com> - 3.7.3-10
-- Use only the first component of VERSION from /etc/os-release (#2076626)
-- Don't run power-on self-tests on DSA (#2076627)
+- Use only the first component of VERSION from /etc/os-release (#2070249)
+- Don't run power-on self-tests on DSA (#2061325)
 
 * Fri Feb 25 2022 Daiki Ueno <dueno@redhat.com> - 3.7.3-9
 - Stop using typeof keyword for tss2 function prototypes (#2057490)
