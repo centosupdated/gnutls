@@ -13,7 +13,7 @@ print(string.sub(hash, 0, 16))
 }
 
 Version: 3.7.6
-Release: 18%{?dist}
+Release: 20%{?dist}
 # not upstreamed
 Patch: gnutls-3.6.7-no-now-guile.patch
 Patch: gnutls-3.2.7-rpath.patch
@@ -30,10 +30,13 @@ Patch: gnutls-3.7.6-fips-pkcs12-des-cbc.patch
 Patch: gnutls-3.7.6-fips-rsa-key-sizes.patch
 Patch: gnutls-3.7.6-fips-symkey-limit.patch
 Patch: gnutls-3.7.6-fips-ecdsa-hash-check.patch
+Patch: gnutls-3.7.8-xts-key-check.patch
+Patch: gnutls-3.7.8-clear-session-ticket.patch
+Patch: gnutls-3.7.7-aes-cbc-padding-support.patch
+Patch: gnutls-3.7.8-integrity-check.patch
 Patch: gnutls-3.7.6-fips-service-indicator-test-functions.patch
 Patch: gnutls-3.7.6-fips-ccm-taglen.patch
 Patch: gnutls-3.7.6-fips-rsa-pss-saltlen.patch
-Patch: gnutls-3.7.8-integrity-check.patch
 Patch: gnutls-3.7.8-revert-hmac-name.patch
 Patch: gnutls-3.7.8-rsa-kx-timing.patch
 Patch: gnutls-3.7.8-fips-pct-dh.patch
@@ -203,10 +206,7 @@ This package contains Guile bindings for the library.
 %endif
 
 %prep
-# Workaround: to allow building the package under FIPS, do not treat
-# errors in the GPG check as fatal, where EdDSA signature verification
-# is not allowed:
-%{gpgverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}' || :
+%{gpgverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}'
 
 %autosetup -p1 -S git
 
@@ -406,22 +406,34 @@ make check %{?_smp_mflags} GNUTLS_SYSTEM_PRIORITY_FILE=/dev/null
 %endif
 
 %changelog
+* Tue Mar 14 2023 Daiki Ueno <dueno@redhat.com> - 3.7.6-20
+- Fix the previous change (#2175214)
+
+* Fri Mar 10 2023 Daiki Ueno <dueno@redhat.com> - 3.7.6-19
+- Bump release to ensure el9 package is greater than el9_* packages (#2175214)
+
 * Tue Feb 28 2023 Daiki Ueno <dueno@redhat.com> - 3.7.6-18
-- Update gnutls-3.7.8-fips-pct-dh.patch to the upstream version (#2168610)
+- Update gnutls-3.7.8-fips-pct-dh.patch to the upstream version (#2168143)
 
 * Fri Feb 10 2023 Daiki Ueno <dueno@redhat.com> - 3.7.6-17
-- Fix timing side-channel in TLS RSA key exchange (#2162600)
+- Fix timing side-channel in TLS RSA key exchange (#2162601)
 
 * Fri Feb 10 2023 Daiki Ueno <dueno@redhat.com> - 3.7.6-16
-- fips: extend PCT to DH key generation (#2168610)
+- fips: extend PCT to DH key generation (#2168143)
 
-* Thu Dec 15 2022 Zoltan Fridrich <zfridric@redhat.com> - 3.7.6-14
-- fips: remove library path checking from FIPS integrity check (#2149638)
-- fips: rename hmac file to its previous name (#2149640)
+* Thu Dec 15 2022 Zoltan Fridrich <zfridric@redhat.com> - 3.7.6-15
+- fips: rename hmac file to its previous name (#2148269)
 
-* Tue Nov 22 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-13
-- cipher: add restriction on CCM tag length under FIPS mode (#2144535)
-- nettle: mark non-compliant RSA-PSS salt length to be not-approved (#2144537)
+* Tue Nov 22 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-14
+- cipher: add restriction on CCM tag length under FIPS mode (#2137807)
+- nettle: mark non-compliant RSA-PSS salt length to be not-approved (#2143266)
+
+* Tue Nov 15 2022 Zoltan Fridrich <zfridric@redhat.com> - 3.7.6-13
+- fips: make XTS key check failure not fatal (#2130971)
+- enable source archive verification again (#2127094)
+- clear server's session ticket indication at rehandshake (#2136072)
+- crypto-api: add block cipher API with automatic padding (#2084161)
+- fips: remove library path checking from FIPS integrity check (#2140908)
 
 * Tue Sep 27 2022 Daiki Ueno <dueno@redhat.com> - 3.7.6-12
 - fips: mark PBKDF2 with short key and output sizes non-approved
